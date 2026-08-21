@@ -4,9 +4,21 @@ backend/__pycache__/
 backend/*.sqlite3
 backend/.env
 
+backEnd/venv/
+backEnd/*.sqlite3
+backEnd/.env
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+
 frontend/node_modules/
 frontend/dist/
 frontend/build/
+
+frontEnd/node_modules/
+frontEnd/dist/
+frontEnd/build/
 
 
 .env

@@ -1,0 +1,9 @@
+[run]
+source = website
+omit =
+    */migrations/*
+    */tests/*
+    */venv/*
+
+[report]
+show_missing = True

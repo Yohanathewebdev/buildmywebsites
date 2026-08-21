@@ -1,42 +1,29 @@
-import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { UserContext } from "../UserContext";
-import axios from "axios";
+import { endpoints } from "../api/client";
+import { ErrorMessage, LoadingMessage } from "../Components/PageState";
+import { useApiList } from "../hooks/useApiList";
+import { useAuth } from "../hooks/useAuth";
 
 const Dashboard = () => {
-  const { user, setUser, setToken } = useContext(UserContext);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // Fetch services from backend
-  useEffect(() => {
-    axios
-      .get("https://buildmywebsites-production.up.railway.app/api/services")
-      .then((res) => {
-        setServices(res.data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.log(err);
-        setError("Failed to load services. Please try again later.");
-        setLoading(false);
-      });
-  }, []);
+  const {
+    items: services,
+    loading,
+    error,
+  } = useApiList(endpoints.services, {
+    errorMessage: "Failed to load services. Please try again later.",
+  });
 
   const handleLogout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    navigate("/darshboard"); // redirect to homepage
+    logout();
+    navigate("/"); // redirect to homepage
   };
 
   if (loading)
-    return <p className="text-center mt-5">Loading services... Please wait.</p>;
-  if (error) return <p className="text-center mt-5 text-danger">{error}</p>;
+    return <LoadingMessage label="Loading services... Please wait." />;
+  if (error) return <ErrorMessage message={error} />;
 
   return (
     <div className="container mt-4">

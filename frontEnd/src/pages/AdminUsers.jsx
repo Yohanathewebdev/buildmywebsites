@@ -1,44 +1,22 @@
-import { useEffect, useState, useContext } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { UserContext } from "../UserContext";
+import api, { endpoints } from "../api/client";
+import { ErrorMessage, LoadingMessage } from "../Components/PageState";
+import { useAdminGuard } from "../hooks/useAdminGuard";
+import { useApiList } from "../hooks/useApiList";
 
 const AdminUsers = () => {
-  const { user } = useContext(UserContext);
   const navigate = useNavigate();
+  const { isAdmin } = useAdminGuard();
 
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // 🔐 Protect route
-  useEffect(() => {
-    if (!user?.is_admin) {
-      navigate("/login");
-      return;
-    }
-    fetchUsers();
-  }, [user, navigate]);
-
-  // 📥 Fetch users
-  const fetchUsers = async () => {
-    try {
-      const res = await axios.get("https://buildmywebsites-production.up.railway.app/users/", {
-        headers: { Authorization: `Token ${user.token}` },
-      });
-
-      const data = Array.isArray(res.data)
-        ? res.data
-        : res.data?.results || [];
-
-      setUsers(data);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load users");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    items: users,
+    setItems: setUsers,
+    loading,
+    error,
+  } = useApiList(endpoints.users, {
+    enabled: isAdmin,
+    errorMessage: "Failed to load users",
+  });
 
   // 🔄 Enable / Disable user
   const toggleUser = async (id, isSuperuser) => {
@@ -48,20 +26,14 @@ const AdminUsers = () => {
     }
 
     try {
-      const res = await axios.patch(
-        `http://127.0.0.1:8000/admin/users/${id}/toggle/`,
-        {},
-        {
-          headers: { Authorization: `Token ${user.token}` },
-        }
-      );
+      const res = await api.patch(endpoints.toggleUser(id), {});
 
       setUsers((prev) =>
         prev.map((u) =>
           u.id === id ? { ...u, is_active: res.data.is_active } : u
         )
       );
-    } catch (err) {
+    } catch {
       alert("Failed to update user status");
     }
   };
@@ -76,9 +48,7 @@ const AdminUsers = () => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
 
     try {
-      await axios.delete(`http://127.0.0.1:8000/users/${id}/`, {
-        headers: { Authorization: `Token ${user.token}` },
-      });
+      await api.delete(endpoints.user(id));
 
       setUsers((prev) => prev.filter((u) => u.id !== id));
     } catch {
@@ -86,8 +56,8 @@ const AdminUsers = () => {
     }
   };
 
-  if (loading) return <p className="text-center mt-5">Loading users...</p>;
-  if (error) return <p className="text-danger text-center mt-5">{error}</p>;
+  if (loading) return <LoadingMessage label="Loading users..." />;
+  if (error) return <ErrorMessage message={error} />;
 
   return (
     <div className="container mt-5">

@@ -1,42 +1,28 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useState } from "react";
+import api, { endpoints } from "../api/client";
+import { useApiList } from "../hooks/useApiList";
 
 const ManageUsers = () => {
-  const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    try {
-      const response = await axios.get("http://127.0.0.1:8000/admin/users/");
-      // Handle both array and object responses safely
-      const data = Array.isArray(response.data) ? response.data : response.data.users || [];
-      setUsers(data);
-    } catch (err) {
-      console.error("Fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { items: users, setItems: setUsers, loading } = useApiList(
+    endpoints.users,
+    { errorMessage: "Failed to load users" }
+  );
 
   // Function to toggle the active status
-  const toggleUserStatus = async (userId, currentStatus) => {
+  const toggleUserStatus = async (userId) => {
     try {
-      // We use PATCH because we are only updating one field (is_active)
-      await axios.patch(`https://buildmywebsites-production.up.railway.app/users/${userId}/`, {
-        is_active: !currentStatus,
-      });
+      const res = await api.patch(endpoints.toggleUser(userId), {});
 
       // Update local state immediately so the UI feels fast
-      setUsers(users.map(u => 
-        u.id === userId ? { ...u, is_active: !currentStatus } : u
-      ));
-    } catch (err) {
-      alert("Failed to update user status. Check if your backend supports PATCH for this endpoint.");
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userId ? { ...u, is_active: res.data.is_active } : u
+        )
+      );
+    } catch {
+      alert("Failed to update user status.");
     }
   };
 
@@ -93,7 +79,7 @@ const ManageUsers = () => {
                       type="checkbox"
                       role="switch"
                       checked={u.is_active}
-                      onChange={() => toggleUserStatus(u.id, u.is_active)}
+                      onChange={() => toggleUserStatus(u.id)}
                       style={{ cursor: "pointer" }}
                     />
                   </div>

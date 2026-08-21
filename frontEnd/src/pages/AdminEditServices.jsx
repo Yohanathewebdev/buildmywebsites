@@ -1,50 +1,28 @@
-import { useEffect, useState, useContext } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
-import { UserContext } from "../UserContext";
+import api, { endpoints } from "../api/client";
+import { LoadingMessage } from "../Components/PageState";
+import ServiceForm from "../Components/ServiceForm";
+import { EMPTY_SERVICE_FORM } from "../constants/service";
+import { useAdminGuard } from "../hooks/useAdminGuard";
+import { getApiErrorMessage } from "../utils/apiError";
+import { fieldSetter } from "../utils/forms";
 
 const AdminEditService = () => {
   const { id } = useParams();
-  const { user } = useContext(UserContext);
   const navigate = useNavigate();
+  const { isAdmin } = useAdminGuard();
 
-  const [formData, setFormData] = useState({
-    title: "",
-    type: "",
-    description: "",
-    price: "",
-    currency: "USD",
-    duration: "",
-  });
-
+  const [form, setForm] = useState(EMPTY_SERVICE_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // 🔐 Protect admin route + fetch service
-  useEffect(() => {
-    if (!user) return;
-
-    if (!user.token || !user.is_admin) {
-      navigate("/login");
-      return;
-    }
-
-    fetchService();
-  }, [user]);
-
-  const fetchService = async () => {
+  const fetchService = useCallback(async () => {
     try {
-      const res = await axios.get(
-        "https://buildmywebsites-production.up.railway.app/api/services,${id}/",
-        {
-          headers: {
-            Authorization: `Token ${user.token}`,
-          },
-        }
-      );
+      const res = await api.get(endpoints.service(id));
 
-      setFormData({
+      setForm({
         title: res.data.title || "",
         type: res.data.type || "",
         description: res.data.description || "",
@@ -54,15 +32,16 @@ const AdminEditService = () => {
       });
     } catch (err) {
       console.error(err);
-      setError("Failed to load service");
+      setError(getApiErrorMessage(err, "Failed to load service"));
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetchService();
+  }, [isAdmin, fetchService]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -70,27 +49,18 @@ const AdminEditService = () => {
     setError("");
 
     try {
-      await axios.put(
-        `http://127.0.0.1:8000/api/services/${id}/`,
-        formData,
-        {
-          headers: {
-            Authorization: `Token ${user.token}`,
-          },
-        }
-      );
-
+      await api.put(endpoints.service(id), form);
       navigate("/admin/services");
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      setError("Failed to update service");
+      console.error(err);
+      setError(getApiErrorMessage(err, "Failed to update service"));
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <p className="text-center mt-5">Loading service...</p>;
+    return <LoadingMessage label="Loading service..." />;
   }
 
   return (
@@ -99,82 +69,13 @@ const AdminEditService = () => {
 
       {error && <div className="alert alert-danger">{error}</div>}
 
-      <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <label className="form-label fw-bold">Title</label>
-          <input
-            type="text"
-            name="title"
-            className="form-control"
-            value={formData.title}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label fw-bold">Type</label>
-          <input
-            type="text"
-            name="type"
-            className="form-control"
-            value={formData.type}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label fw-bold">Description</label>
-          <textarea
-            name="description"
-            className="form-control"
-            rows="3"
-            value={formData.description}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="row">
-          <div className="col-md-4 mb-3">
-            <label className="form-label fw-bold">Price</label>
-            <input
-              type="number"
-              name="price"
-              className="form-control"
-              value={formData.price}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="col-md-4 mb-3">
-            <label className="form-label fw-bold">Currency</label>
-            <select
-              name="currency"
-              className="form-select"
-              value={formData.currency}
-              onChange={handleChange}
-            >
-              <option value="USD">USD</option>
-              <option value="TSH">TSH</option>
-              <option value="KSH">KSH</option>
-            </select>
-          </div>
-
-          <div className="col-md-4 mb-3">
-            <label className="form-label fw-bold">Duration</label>
-            <input
-              type="text"
-              name="duration"
-              className="form-control"
-              value={formData.duration}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        <div className="d-flex gap-3 mt-4">
+      <ServiceForm
+        form={form}
+        onChange={fieldSetter(setForm)}
+        onSubmit={handleSubmit}
+        submitting={saving}
+        submitLabel="Update Service"
+        extraActions={
           <button
             type="button"
             className="btn btn-secondary"
@@ -182,16 +83,8 @@ const AdminEditService = () => {
           >
             ← Back
           </button>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Update Service"}
-          </button>
-        </div>
-      </form>
+        }
+      />
     </div>
   );
 };

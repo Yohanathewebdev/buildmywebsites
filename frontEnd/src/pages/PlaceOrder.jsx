@@ -1,10 +1,11 @@
-import { useContext, useState } from "react";
-import { UserContext } from "../UserContext";
-import axios from "axios";
+import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import api, { endpoints } from "../api/client";
+import { useAuth } from "../hooks/useAuth";
+import { getApiErrorMessage } from "../utils/apiError";
 
 const PlaceOrder = () => {
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,15 +44,14 @@ const PlaceOrder = () => {
     setLoading(true);
 
     try {
-      await axios.post(
-        "https://buildmywebsites-production.up.railway.app/orders/create/",
-        formData
-      );
+      await api.post(endpoints.createOrder, formData);
 
       navigate("/orders"); // go to My Orders
     } catch (err) {
       console.error(err.response?.data || err.message);
-      setError("Failed to place order. Please try again.");
+      setError(
+        getApiErrorMessage(err, "Failed to place order. Please try again.")
+      );
     } finally {
       setLoading(false);
     }

@@ -1,9 +1,8 @@
-import { useContext } from "react";
-import { UserContext } from "../UserContext";
 import { Link } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
 const ServiceCard = ({ service }) => {
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   return (
     <div className="card h-100 shadow-sm">

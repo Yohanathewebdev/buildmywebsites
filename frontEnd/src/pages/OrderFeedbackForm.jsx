@@ -1,9 +1,8 @@
-import { useState, useContext } from "react";
-import axios from "axios";
-import { UserContext } from "../UserContext";
+import { useState } from "react";
+import api, { endpoints } from "../api/client";
+import { getApiErrorMessage } from "../utils/apiError";
 
 const OrderFeedbackForm = ({ order, onClose }) => {
-  const { user } = useContext(UserContext);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
@@ -11,22 +10,16 @@ const OrderFeedbackForm = ({ order, onClose }) => {
   const submitFeedback = async () => {
     setLoading(true);
     try {
-      await axios.post(
-        "https://buildmywebsites-production.up.railway.app/orders/feedback/",
-        {
-          order: order.id,
-          rating,
-          comment,
-        },
-        {
-          headers: { Authorization: `Token ${user.token}` },
-        }
-      );
+      await api.post(endpoints.orderFeedback, {
+        order: order.id,
+        rating,
+        comment,
+      });
 
       alert("Thank you for your feedback ❤️");
       onClose();
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to submit feedback");
+      alert(getApiErrorMessage(err, "Failed to submit feedback"));
     } finally {
       setLoading(false);
     }

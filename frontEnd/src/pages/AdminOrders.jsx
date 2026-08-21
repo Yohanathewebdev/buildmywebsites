@@ -1,63 +1,33 @@
-import { useEffect, useState, useContext } from "react";
-import axios from "axios";
-import { UserContext } from "../UserContext";
 import { useNavigate } from "react-router-dom";
+import api, { endpoints } from "../api/client";
+import { ErrorMessage, LoadingMessage } from "../Components/PageState";
+import { useAdminGuard } from "../hooks/useAdminGuard";
+import { useApiList } from "../hooks/useApiList";
+import {
+  ORDER_STATUSES,
+  formatDate,
+  statusColor,
+  statusLabel,
+} from "../utils/orderStatus";
 
 const AdminOrders = () => {
-  const { user } = useContext(UserContext);
   const navigate = useNavigate();
+  const { isAdmin } = useAdminGuard();
 
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // 🔹 Fetch all orders (admin only)
-  useEffect(() => {
-    if (!user || !user.is_admin) {
-      navigate("/login");
-      return;
-    }
-
-    const fetchOrders = async () => {
-      try {
-        const res = await axios.get("http://127.0.0.1:8000/orders/", {
-          headers: {
-            Authorization: `Token ${user.token}`,
-          },
-        });
-
-        // ✅ Normalize response
-        let data = res.data;
-        if (Array.isArray(data)) {
-          setOrders(data);
-        } else if (data?.results && Array.isArray(data.results)) {
-          setOrders(data.results);
-        } else {
-          setOrders([]);
-        }
-      } catch (err) {
-        console.error(err);
-        setError("Failed to load orders");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, [user, navigate]);
+  const {
+    items: orders,
+    setItems: setOrders,
+    loading,
+    error,
+  } = useApiList(endpoints.orders, {
+    enabled: isAdmin,
+    errorMessage: "Failed to load orders",
+  });
 
   // 🔹 Update order status
   const updateStatus = async (orderId, newStatus) => {
     try {
-      await axios.patch(
-        "https://buildmywebsites-production.up.railway.app/order/${orderId}/",
-        { status: newStatus },
-        {
-          headers: {
-            Authorization: `Token ${user.token}`,
-          },
-        }
-      );
+      await api.patch(endpoints.order(orderId), { status: newStatus });
 
       // Update UI instantly
       setOrders((prev) =>
@@ -65,17 +35,17 @@ const AdminOrders = () => {
           o.id === orderId ? { ...o, status: newStatus } : o
         )
       );
-    } catch (err) {
+    } catch {
       alert("Failed to update order status");
     }
   };
 
   if (loading) {
-    return <p className="text-center mt-5">Loading orders...</p>;
+    return <LoadingMessage label="Loading orders..." />;
   }
 
   if (error) {
-    return <p className="text-danger text-center mt-5">{error}</p>;
+    return <ErrorMessage message={error} />;
   }
 
   return (
@@ -119,15 +89,11 @@ const AdminOrders = () => {
 
                   <td>
                     <span className={`badge bg-${statusColor(order.status)}`}>
-                      {order.status.replace("_", " ")}
+                      {statusLabel(order.status)}
                     </span>
                   </td>
 
-                  <td>
-                    {order.created_at
-                      ? new Date(order.created_at).toLocaleDateString()
-                      : "—"}
-                  </td>
+                  <td>{formatDate(order.created_at)}</td>
 
                   <td>
                     {order.document ? (
@@ -154,9 +120,11 @@ const AdminOrders = () => {
                         updateStatus(order.id, e.target.value)
                       }
                     >
-                      <option value="pending">Pending</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="completed">Completed</option>
+                      {ORDER_STATUSES.map((status) => (
+                        <option key={status.value} value={status.value}>
+                          {status.label}
+                        </option>
+                      ))}
                     </select>
                   </td>
                 </tr>
@@ -167,20 +135,6 @@ const AdminOrders = () => {
       )}
     </div>
   );
-};
-
-// 🔹 Badge color helper
-const statusColor = (status) => {
-  switch (status) {
-    case "pending":
-      return "warning";
-    case "in_progress":
-      return "info";
-    case "completed":
-      return "success";
-    default:
-      return "secondary";
-  }
 };
 
 export default AdminOrders;

@@ -1,10 +1,13 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { UserContext } from "../UserContext";
-import axios from "axios";
+import api, { endpoints } from "../api/client";
+import { Spinner } from "../Components/PageState";
+import { useAdminGuard } from "../hooks/useAdminGuard";
+import { useAuth } from "../hooks/useAuth";
 
 const AdminDashboard = () => {
-  const { user, logout } = useContext(UserContext);
+  const { logout } = useAuth();
+  const { user, isAdmin } = useAdminGuard();
   const navigate = useNavigate();
 
   const [stats, setStats] = useState({
@@ -18,18 +21,12 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // 🔐 Protect admin page
   useEffect(() => {
-    if (!user || !user.is_admin) {
-      navigate("/login", { replace: true });
-      return;
-    }
+    if (!isAdmin) return;
 
     const fetchStats = async () => {
       try {
-        const res = await axios.get(
-          "https://buildmywebsites-production.up.railway.app/admin/dashboard",
-        );
+        const res = await api.get(endpoints.adminDashboard);
         setStats(res.data);
       } catch (err) {
         console.error(err);
@@ -40,7 +37,7 @@ const AdminDashboard = () => {
     };
 
     fetchStats();
-  }, [user, navigate]);
+  }, [isAdmin]);
 
   const handleLogout = () => {
     logout();
@@ -48,11 +45,7 @@ const AdminDashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
-        <div className="spinner-border text-primary" role="status" />
-      </div>
-    );
+    return <Spinner />;
   }
 
   return (

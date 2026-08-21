@@ -1,43 +1,26 @@
-import { createContext, useEffect, useState } from "react";
-import axios from "axios";
-
-export const UserContext = createContext();
+import { useCallback, useState } from "react";
+import { UserContext } from "./hooks/useAuth";
+import {
+  clearStoredUser,
+  loadStoredUser,
+  saveStoredUser,
+} from "./utils/authStorage";
 
 export const UserProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(loadStoredUser);
 
-  // 1. Restore user from localStorage on initial app load
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-      } catch (error) {
-        console.error("Failed to parse stored user", error);
-        localStorage.removeItem("user");
-      }
-    }
+  const login = useCallback((userData) => {
+    setUser(userData);
+    saveStoredUser(userData);
   }, []);
 
-  // 2. Watch the 'user' state: Update Axios headers whenever it changes
-  useEffect(() => {
-    if (user?.token) {
-      // Note: Backend expects "Token <key>", ensure this matches your Django config
-      axios.defaults.headers.common["Authorization"] = `Token ${user.token}`;
-    } else {
-      delete axios.defaults.headers.common["Authorization"];
-    }
-  }, [user]);
-
-  // 3. Logout function
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
-    localStorage.removeItem("user");
-  };
+    clearStoredUser();
+  }, []);
 
   return (
-    <UserContext.Provider value={{ user, setUser, logout }}>
+    <UserContext.Provider value={{ user, setUser, login, logout }}>
       {children}
     </UserContext.Provider>
   );

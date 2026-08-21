@@ -1,13 +1,17 @@
+backEnd/venv/
+backEnd/**/__pycache__/
+backEnd/*.sqlite3
+backEnd/db.sqlite3
+backEnd/staticfiles/
+backEnd/media/
+backEnd/service_image/
 
-backend/venv/
-backend/__pycache__/
-backend/*.sqlite3
-backend/.env
+frontEnd/node_modules/
+frontEnd/dist/
+frontEnd/build/
 
-frontend/node_modules/
-frontend/dist/
-frontend/build/
-
-
+*.py[cod]
 .env
+.env.*
+!.env.example
 .DS_Store

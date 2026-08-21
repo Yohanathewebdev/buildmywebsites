@@ -1,21 +1,24 @@
-from django.contrib.auth.backends import BaseBackend
+from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
-class EmailBackend(BaseBackend):
+class EmailBackend(ModelBackend):
     """
     Authenticate using email + password
     """
-    def authenticate(self, request, email=None, password=None, **kwargs):
+    def authenticate(self, request, username=None, email=None, password=None, **kwargs):
+        email = email or username
         if email is None or password is None:
             return None
         try:
             user = User.objects.get(email=email)
         except User.DoesNotExist:
+            # Run the hasher anyway so response time does not leak account existence.
+            User().set_password(password)
             return None
 
-        if user.check_password(password):
+        if user.check_password(password) and self.user_can_authenticate(user):
             return user
         return None
 

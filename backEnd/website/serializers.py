@@ -1,7 +1,13 @@
+import os
+
 from rest_framework import serializers
-from django.contrib.auth import aauthenticate,get_user_model
-from django.contrib.auth.hashers import check_password
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import Service, ServiceImage, Order, OrderFeedback
+
+ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg"}
+MAX_DOCUMENT_SIZE = 10 * 1024 * 1024  # 10 MB
 
 # =========================
 # Service Serializers
@@ -61,11 +67,18 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     class Meta:
         model = User
         fields = ["email", "username", "full_name", "password"]
+
+    def validate_password(self, value):
+        try:
+            validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
 
     def create(self, validated_data):
         # ✅ Uses Django's create_user to hash password properly
@@ -112,6 +125,22 @@ class OrderSerializer(serializers.ModelSerializer):
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):
+    def validate_document(self, document):
+        if document is None:
+            return document
+
+        extension = os.path.splitext(document.name)[1].lower()
+        if extension not in ALLOWED_DOCUMENT_EXTENSIONS:
+            raise serializers.ValidationError(
+                "Unsupported file type. Allowed: "
+                + ", ".join(sorted(ALLOWED_DOCUMENT_EXTENSIONS))
+            )
+
+        if document.size > MAX_DOCUMENT_SIZE:
+            raise serializers.ValidationError("File is larger than the 10 MB limit.")
+
+        return document
+
     class Meta:
         model = Order
         fields = [
@@ -128,6 +157,8 @@ class OrderCreateSerializer(serializers.ModelSerializer):
 
 
 class OrderFeedbackSerializer(serializers.ModelSerializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+
     class Meta:
         model = OrderFeedback
         fields = [

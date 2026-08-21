@@ -2,6 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { UserContext } from "../UserContext";
+import { getErrorMessage, logError } from "../api/errors";
 
 const AdminCreateService = () => {
   const { user } = useContext(UserContext);
@@ -48,8 +49,8 @@ const AdminCreateService = () => {
 
       navigate("/admin/services");
     } catch (err) {
-      console.error(err);
-      setError("Failed to create service");
+      logError("AdminCreateService.handleSubmit", err);
+      setError(getErrorMessage(err, "Failed to create service."));
     } finally {
       setLoading(false);
     }

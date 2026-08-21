@@ -1,6 +1,7 @@
 import { useState, useContext } from "react";
 import axios from "axios";
 import { UserContext } from "../UserContext";
+import { getErrorMessage, logError } from "../api/errors";
 
 const OrderFeedbackForm = ({ order, onClose }) => {
   const { user } = useContext(UserContext);
@@ -26,7 +27,8 @@ const OrderFeedbackForm = ({ order, onClose }) => {
       alert("Thank you for your feedback ❤️");
       onClose();
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to submit feedback");
+      logError("OrderFeedbackForm.submitFeedback", err);
+      alert(getErrorMessage(err, "Failed to submit feedback."));
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,9 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { UserContext } from "../UserContext";
+import { getErrorMessage, logError } from "../api/errors";
+
+const API_BASE = "https://buildmywebsites-production.up.railway.app";
 
 const AdminServices = () => {
   const { user } = useContext(UserContext);
@@ -26,7 +29,7 @@ const AdminServices = () => {
   const fetchServices = async () => {
     try {
       const res = await axios.get(
-        "http://127.0.0.1:8000/api/services/",
+        `${API_BASE}/api/services/`,
         {
           headers: {
             Authorization: `Token ${user.token}`,
@@ -40,8 +43,8 @@ const AdminServices = () => {
 
       setServices(data);
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      setError("Failed to load services");
+      logError("AdminServices.fetchServices", err);
+      setError(getErrorMessage(err, "Failed to load services."));
     } finally {
       setLoading(false);
     }
@@ -52,8 +55,7 @@ const AdminServices = () => {
 
     try {
       await axios.delete(
-        `http://127.0.0.1:8000/api/services/${id}/`,
-        "https://buildmywebsites-production.up.railway.app/api/services/${id}/",
+        `${API_BASE}/api/services/${id}/`,
         {
           headers: {
             Authorization: `Token ${user.token}`,
@@ -63,7 +65,8 @@ const AdminServices = () => {
 
       setServices((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
-      alert("Failed to delete service");
+      logError("AdminServices.handleDelete", err);
+      alert(getErrorMessage(err, "Failed to delete service."));
     }
   };
 

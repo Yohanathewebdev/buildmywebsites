@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { UserContext } from "../UserContext";
 import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getErrorMessage, logError } from "../api/errors";
 
 const PlaceOrder = () => {
   const { user } = useContext(UserContext);
@@ -50,8 +51,8 @@ const PlaceOrder = () => {
 
       navigate("/orders"); // go to My Orders
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      setError("Failed to place order. Please try again.");
+      logError("PlaceOrder.handleSubmit", err);
+      setError(getErrorMessage(err, "Failed to place order. Please try again."));
     } finally {
       setLoading(false);
     }

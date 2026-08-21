@@ -122,12 +122,21 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         ]
 
     def create(self, validated_data):
-        # ✅ Automatically assign current user
-        request = self.context.get("request")
-        return Order.objects.create(user=request.user, **validated_data)
+        # ✅ Automatically assign current user (the view may already pass it in)
+        if "user" not in validated_data:
+            request = self.context.get("request")
+            if request is None or not request.user.is_authenticated:
+                raise serializers.ValidationError(
+                    "Authentication is required to create an order."
+                )
+            validated_data["user"] = request.user
+
+        return Order.objects.create(**validated_data)
 
 
 class OrderFeedbackSerializer(serializers.ModelSerializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+
     class Meta:
         model = OrderFeedback
         fields = [
@@ -142,6 +151,11 @@ class OrderFeedbackSerializer(serializers.ModelSerializer):
     def validate(self, data):
         order = data["order"]
         request = self.context.get("request")
+
+        if request is None or not request.user.is_authenticated:
+            raise serializers.ValidationError(
+                "Authentication is required to submit feedback."
+            )
 
         if order.user != request.user:
             raise serializers.ValidationError("Not your order.")

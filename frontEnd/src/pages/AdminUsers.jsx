@@ -2,6 +2,9 @@ import { useEffect, useState, useContext } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { UserContext } from "../UserContext";
+import { getErrorMessage, logError } from "../api/errors";
+
+const API_BASE = "https://buildmywebsites-production.up.railway.app";
 
 const AdminUsers = () => {
   const { user } = useContext(UserContext);
@@ -23,7 +26,7 @@ const AdminUsers = () => {
   // 📥 Fetch users
   const fetchUsers = async () => {
     try {
-      const res = await axios.get("https://buildmywebsites-production.up.railway.app/users/", {
+      const res = await axios.get(`${API_BASE}/users/`, {
         headers: { Authorization: `Token ${user.token}` },
       });
 
@@ -33,8 +36,8 @@ const AdminUsers = () => {
 
       setUsers(data);
     } catch (err) {
-      console.error(err);
-      setError("Failed to load users");
+      logError("AdminUsers.fetchUsers", err);
+      setError(getErrorMessage(err, "Failed to load users."));
     } finally {
       setLoading(false);
     }
@@ -49,7 +52,7 @@ const AdminUsers = () => {
 
     try {
       const res = await axios.patch(
-        `http://127.0.0.1:8000/admin/users/${id}/toggle/`,
+        `${API_BASE}/admin/users/${id}/toggle/`,
         {},
         {
           headers: { Authorization: `Token ${user.token}` },
@@ -62,7 +65,8 @@ const AdminUsers = () => {
         )
       );
     } catch (err) {
-      alert("Failed to update user status");
+      logError("AdminUsers.toggleUser", err);
+      alert(getErrorMessage(err, "Failed to update user status."));
     }
   };
 
@@ -76,13 +80,14 @@ const AdminUsers = () => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
 
     try {
-      await axios.delete(`http://127.0.0.1:8000/users/${id}/`, {
+      await axios.delete(`${API_BASE}/users/${id}/`, {
         headers: { Authorization: `Token ${user.token}` },
       });
 
       setUsers((prev) => prev.filter((u) => u.id !== id));
-    } catch {
-      alert("Failed to delete user");
+    } catch (err) {
+      logError("AdminUsers.deleteUser", err);
+      alert(getErrorMessage(err, "Failed to delete user."));
     }
   };
 

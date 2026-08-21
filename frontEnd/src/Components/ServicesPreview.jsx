@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { fetchServices } from "../api/services";
+import { getErrorMessage, logError } from "../api/errors";
 import { Link } from "react-router-dom";
 
 const ServicesPreview = () => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchServices()
@@ -12,10 +14,15 @@ const ServicesPreview = () => {
         setServices(data.slice(0, 3)); // show only 3
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(err => {
+        logError("ServicesPreview.fetchServices", err);
+        setError(getErrorMessage(err, "Failed to load services."));
+        setLoading(false);
+      });
   }, []);
 
   if (loading) return <p className="text-center">Loading services...</p>;
+  if (error) return <p className="text-center text-danger">{error}</p>;
 
   return (
     <section className="container my-5">

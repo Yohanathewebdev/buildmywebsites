@@ -2,6 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserContext } from "../UserContext";
 import axios from "axios";
+import { getErrorMessage, logError } from "../api/errors";
 
 const AdminDashboard = () => {
   const { user, logout } = useContext(UserContext);
@@ -32,8 +33,8 @@ const AdminDashboard = () => {
         );
         setStats(res.data);
       } catch (err) {
-        console.error(err);
-        setError("Failed to load admin dashboard data.");
+        logError("AdminDashboard.fetchStats", err);
+        setError(getErrorMessage(err, "Failed to load admin dashboard data."));
       } finally {
         setLoading(false);
       }

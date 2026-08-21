@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { UserContext } from "../UserContext";
 import OrderFeedbackForm from "./OrderFeedbackForm";
+import { getErrorMessage, logError } from "../api/errors";
 import "./MyOrders.css";
 
 const MyOrders = () => {
@@ -39,8 +40,8 @@ const MyOrders = () => {
 
       setOrders(data);
     } catch (err) {
-      console.error(err);
-      setError("Failed to load orders.");
+      logError("MyOrders.fetchOrders", err);
+      setError(getErrorMessage(err, "Failed to load orders."));
     } finally {
       setLoading(false);
     }

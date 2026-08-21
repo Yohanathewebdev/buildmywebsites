@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserContext } from "../UserContext";
 import axios from "axios";
+import { getErrorMessage, logError } from "../api/errors";
 
 const Dashboard = () => {
   const { user, setUser, setToken } = useContext(UserContext);
@@ -20,8 +21,8 @@ const Dashboard = () => {
         setLoading(false);
       })
       .catch((err) => {
-        console.log(err);
-        setError("Failed to load services. Please try again later.");
+        logError("Dashboard.fetchServices", err);
+        setError(getErrorMessage(err, "Failed to load services. Please try again later."));
         setLoading(false);
       });
   }, []);

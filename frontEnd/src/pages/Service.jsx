@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchServices } from "../api/services";
+import { getErrorMessage, logError } from "../api/errors";
 
 const Services = () => {
   const [services, setServices] = useState([]);
@@ -9,12 +10,12 @@ const Services = () => {
   useEffect(() => {
     fetchServices()
       .then((data) => {
-        console.log("SERVICES FROM API:", data); // 🔍 DEBUG
         setServices(data);
         setLoading(false);
       })
       .catch((err) => {
-        setError(err.message);
+        logError("Services.fetchServices", err);
+        setError(getErrorMessage(err, "Failed to load services."));
         setLoading(false);
       });
   }, []);

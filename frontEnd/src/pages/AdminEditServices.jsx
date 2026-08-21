@@ -2,6 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { UserContext } from "../UserContext";
+import { getErrorMessage, logError } from "../api/errors";
 
 const AdminEditService = () => {
   const { id } = useParams();
@@ -53,8 +54,8 @@ const AdminEditService = () => {
         duration: res.data.duration || "",
       });
     } catch (err) {
-      console.error(err);
-      setError("Failed to load service");
+      logError("AdminEditService.fetchService", err);
+      setError(getErrorMessage(err, "Failed to load service."));
     } finally {
       setLoading(false);
     }
@@ -82,8 +83,8 @@ const AdminEditService = () => {
 
       navigate("/admin/services");
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      setError("Failed to update service");
+      logError("AdminEditService.handleSubmit", err);
+      setError(getErrorMessage(err, "Failed to update service."));
     } finally {
       setSaving(false);
     }

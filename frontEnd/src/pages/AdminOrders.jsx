@@ -2,6 +2,9 @@ import { useEffect, useState, useContext } from "react";
 import axios from "axios";
 import { UserContext } from "../UserContext";
 import { useNavigate } from "react-router-dom";
+import { getErrorMessage, logError } from "../api/errors";
+
+const API_BASE = "https://buildmywebsites-production.up.railway.app";
 
 const AdminOrders = () => {
   const { user } = useContext(UserContext);
@@ -20,7 +23,7 @@ const AdminOrders = () => {
 
     const fetchOrders = async () => {
       try {
-        const res = await axios.get("http://127.0.0.1:8000/orders/", {
+        const res = await axios.get(`${API_BASE}/orders/`, {
           headers: {
             Authorization: `Token ${user.token}`,
           },
@@ -36,8 +39,8 @@ const AdminOrders = () => {
           setOrders([]);
         }
       } catch (err) {
-        console.error(err);
-        setError("Failed to load orders");
+        logError("AdminOrders.fetchOrders", err);
+        setError(getErrorMessage(err, "Failed to load orders."));
       } finally {
         setLoading(false);
       }
@@ -50,7 +53,7 @@ const AdminOrders = () => {
   const updateStatus = async (orderId, newStatus) => {
     try {
       await axios.patch(
-        "https://buildmywebsites-production.up.railway.app/order/${orderId}/",
+        `${API_BASE}/orders/${orderId}/`,
         { status: newStatus },
         {
           headers: {
@@ -66,7 +69,8 @@ const AdminOrders = () => {
         )
       );
     } catch (err) {
-      alert("Failed to update order status");
+      logError("AdminOrders.updateStatus", err);
+      alert(getErrorMessage(err, "Failed to update order status."));
     }
   };
 

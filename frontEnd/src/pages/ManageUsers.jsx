@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { getErrorMessage, logError } from "../api/errors";
+
+const API_BASE = "https://buildmywebsites-production.up.railway.app";
 
 const ManageUsers = () => {
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchUsers();
@@ -12,12 +16,15 @@ const ManageUsers = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/admin/users/");
+      const response = await axios.get(`${API_BASE}/users/`);
       // Handle both array and object responses safely
       const data = Array.isArray(response.data) ? response.data : response.data.users || [];
       setUsers(data);
+      setError(null);
     } catch (err) {
-      console.error("Fetch error:", err);
+      logError("ManageUsers.fetchUsers", err);
+      setUsers([]);
+      setError(getErrorMessage(err, "Failed to load users."));
     } finally {
       setLoading(false);
     }
@@ -27,7 +34,7 @@ const ManageUsers = () => {
   const toggleUserStatus = async (userId, currentStatus) => {
     try {
       // We use PATCH because we are only updating one field (is_active)
-      await axios.patch(`https://buildmywebsites-production.up.railway.app/users/${userId}/`, {
+      await axios.patch(`${API_BASE}/admin/users/${userId}/toggle/`, {
         is_active: !currentStatus,
       });
 
@@ -36,7 +43,8 @@ const ManageUsers = () => {
         u.id === userId ? { ...u, is_active: !currentStatus } : u
       ));
     } catch (err) {
-      alert("Failed to update user status. Check if your backend supports PATCH for this endpoint.");
+      logError("ManageUsers.toggleUserStatus", err);
+      alert(getErrorMessage(err, "Failed to update user status."));
     }
   };
 
@@ -56,6 +64,12 @@ const ManageUsers = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="table-responsive">
         <table className="table align-middle">

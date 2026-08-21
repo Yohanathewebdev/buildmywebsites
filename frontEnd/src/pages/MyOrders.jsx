@@ -1,57 +1,40 @@
-import { useEffect, useState, useContext } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { UserContext } from "../UserContext";
+import { endpoints } from "../api/client";
+import { ErrorMessage, LoadingMessage } from "../Components/PageState";
+import { useAuth } from "../hooks/useAuth";
+import { useApiList } from "../hooks/useApiList";
+import { formatDate, statusColor, statusLabel } from "../utils/orderStatus";
 import OrderFeedbackForm from "./OrderFeedbackForm";
 import "./MyOrders.css";
 
 const MyOrders = () => {
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!user?.token) {
-      setError("You must be logged in to view your orders.");
-      setLoading(false);
-      return;
-    }
-
-    fetchOrders();
-  }, [user]);
-
-  const fetchOrders = async () => {
-    try {
-      const res = await axios.get(
-        "https://buildmywebsites-production.up.railway.app/orders/my/",
-        {
-          headers: { Authorization: `Token ${user.token}` },
-        }
-      );
-
-      const data = Array.isArray(res.data)
-        ? res.data
-        : res.data?.results || [];
-
-      setOrders(data);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load orders.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const isLoggedIn = Boolean(user?.token);
+  const {
+    items: orders,
+    loading,
+    error,
+    reload,
+  } = useApiList(endpoints.myOrders, {
+    enabled: isLoggedIn,
+    errorMessage: "Failed to load orders.",
+  });
 
   if (loading) {
-    return <p className="text-center mt-5">Loading orders...</p>;
+    return <LoadingMessage label="Loading orders..." />;
+  }
+
+  if (!isLoggedIn) {
+    return <ErrorMessage message="You must be logged in to view your orders." />;
   }
 
   if (error) {
-    return <p className="text-danger text-center mt-5">{error}</p>;
+    return <ErrorMessage message={error} />;
   }
 
   return (
@@ -75,7 +58,7 @@ const MyOrders = () => {
           order={selectedOrder}
           onClose={() => {
             setSelectedOrder(null);
-            fetchOrders(); // refresh after feedback
+            reload(); // refresh after feedback
           }}
         />
       )}
@@ -103,17 +86,13 @@ const MyOrders = () => {
 
                   <td>
                     <span className={`badge bg-${statusColor(order.status)}`}>
-                      {order.status.replace("_", " ")}
+                      {statusLabel(order.status)}
                     </span>
                   </td>
 
                   <td>{order.contact_phone || "—"}</td>
 
-                  <td>
-                    {order.created_at
-                      ? new Date(order.created_at).toLocaleDateString()
-                      : "—"}
-                  </td>
+                  <td>{formatDate(order.created_at)}</td>
 
                  
                   {/* FEEDBACK COLUMN */}
@@ -141,20 +120,6 @@ const MyOrders = () => {
       )}
     </div>
   );
-};
-
-// 🔹 Status badge helper
-const statusColor = (status) => {
-  switch (status) {
-    case "pending":
-      return "warning";
-    case "in_progress":
-      return "info";
-    case "completed":
-      return "success";
-    default:
-      return "secondary";
-  }
 };
 
 export default MyOrders;

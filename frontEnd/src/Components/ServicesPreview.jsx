@@ -1,19 +1,10 @@
-import { useEffect, useState } from "react";
-import { fetchServices } from "../api/services";
 import { Link } from "react-router-dom";
+import { endpoints } from "../api/client";
+import { useApiList } from "../hooks/useApiList";
 
 const ServicesPreview = () => {
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchServices()
-      .then(data => {
-        setServices(data.slice(0, 3)); // show only 3
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+  const { items, loading } = useApiList(endpoints.services);
+  const services = items.slice(0, 3); // show only 3
 
   if (loading) return <p className="text-center">Loading services...</p>;
 
@@ -32,7 +23,7 @@ const ServicesPreview = () => {
               />
               <div className="card-body">
                 <h5>{service.title}</h5>
-                <p>{service.description.slice(0, 80)}...</p>
+                <p>{service.description?.slice(0, 80)}...</p>
                 <p className="fw-bold">
                   {service.price} {service.currency}
                 </p>

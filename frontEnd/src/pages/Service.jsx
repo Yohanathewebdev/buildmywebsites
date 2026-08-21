@@ -1,26 +1,18 @@
-import { useEffect, useState } from "react";
-import { fetchServices } from "../api/services";
+import { endpoints } from "../api/client";
+import { ErrorMessage, LoadingMessage } from "../Components/PageState";
+import { useApiList } from "../hooks/useApiList";
 
 const Services = () => {
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const {
+    items: services,
+    loading,
+    error,
+  } = useApiList(endpoints.services, {
+    errorMessage: "Failed to load services",
+  });
 
-  useEffect(() => {
-    fetchServices()
-      .then((data) => {
-        console.log("SERVICES FROM API:", data); // 🔍 DEBUG
-        setServices(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, []);
-
-  if (loading) return <p>Loading services...</p>;
-  if (error) return <p className="text-danger">{error}</p>;
+  if (loading) return <LoadingMessage label="Loading services..." />;
+  if (error) return <ErrorMessage message={error} />;
 
   return (
     <div className="container mt-5">

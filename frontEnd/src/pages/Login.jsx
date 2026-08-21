@@ -1,18 +1,17 @@
-import { useState, useContext } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { UserContext } from "../UserContext";
+import api, { endpoints } from "../api/client";
+import { useAuth } from "../hooks/useAuth";
+import { OFFLINE_MESSAGE } from "../utils/apiError";
 
 const Login = () => {
-  const { setUser } = useContext(UserContext);
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const API_URL = "https://buildmywebsites-production.up.railway.app";
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -21,14 +20,7 @@ const Login = () => {
 
     try {
       // ✅ POST login request
-      const response = await axios.post(
-        `${API_URL}/users/login/`,
-        { email, password },
-        {
-          headers: { "Content-Type": "application/json" },
-          timeout: 10000, // 10s timeout for cold start
-        }
-      );
+      const response = await api.post(endpoints.login, { email, password });
 
       const data = response.data;
 
@@ -41,8 +33,7 @@ const Login = () => {
         token: data.token,
       };
 
-      setUser(userData);
-      localStorage.setItem("user", JSON.stringify(userData));
+      login(userData);
 
       // ✅ Redirect by role
       navigate(userData.is_admin ? "/admin/dashboard" : "/darshboard");
@@ -50,9 +41,7 @@ const Login = () => {
       console.error("Login error:", err.response?.data || err.message);
 
       if (!err.response) {
-        setError(
-          "Server unreachable. Backend may be asleep. Try again in a few seconds."
-        );
+        setError(OFFLINE_MESSAGE);
       } else if (err.response.status === 403) {
         setError("Account is disabled. Contact admin.");
       } else if (err.response.status === 400) {

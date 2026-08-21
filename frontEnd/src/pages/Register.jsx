@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api, { endpoints } from "../api/client";
+import { getApiErrorMessage } from "../utils/apiError";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -11,8 +12,6 @@ const Register = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const API_URL = "https://buildmywebsites-production.up.railway.app";
 
   const validateEmail = (email) => /\S+@\S+\.\S+/.test(email);
 
@@ -45,19 +44,12 @@ const Register = () => {
     try {
       setLoading(true);
 
-      const response = await axios.post(
-        `${API_URL}/users/register/`,
-        {
-          full_name: fullName,
-          username,
-          email,
-          password,
-        },
-        {
-          headers: { "Content-Type": "application/json" },
-          timeout: 10000, // 10s timeout for cold start
-        }
-      );
+      const response = await api.post(endpoints.register, {
+        full_name: fullName,
+        username,
+        email,
+        password,
+      });
 
       console.log("REGISTER SUCCESS:", response.data);
       alert("Registration successful! Please login to your account.");
@@ -65,27 +57,9 @@ const Register = () => {
 
     } catch (err) {
       console.error(err);
-
-      if (!err.response) {
-        setError(
-          "Server unreachable. The backend may be asleep. Please try again in a few seconds."
-        );
-        return;
-      }
-
-      const data = err.response.data;
-
-      // DRF validation errors handling
-      const messages = [];
-      for (const key in data) {
-        if (Array.isArray(data[key])) {
-          messages.push(`${key}: ${data[key].join(" ")}`);
-        } else if (typeof data[key] === "string") {
-          messages.push(`${key}: ${data[key]}`);
-        }
-      }
-
-      setError(messages.join(" | ") || "Registration failed. Please try again.");
+      setError(
+        getApiErrorMessage(err, "Registration failed. Please try again.")
+      );
     } finally {
       setLoading(false);
     }
